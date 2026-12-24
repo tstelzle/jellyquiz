@@ -35,8 +35,8 @@ Configure these in the Jellyquiz GitHub repository under **Settings → Secrets 
   - `DOCKERHUB_TOKEN`: Docker Hub access token with permission to push the `jellyquiz` image. Prefer a scoped access token over your account password.
 - **Repository variable** (optional)
   - `JELLYQUIZ_PORT`: host port to publish the container on. Defaults to `9014`.
-  - `PROXY_NETWORK`: name of the existing external Docker network shared with your TLS reverse proxy.
+  - `PROXY_NETWORK`: name of the existing external Docker network shared with your TLS reverse proxy. Defaults to `proxy`.
 
-The Docker Hub image (`<DOCKERHUB_USER>/jellyquiz`) must be public so the server can pull it without storing registry credentials there. The `prod` runner must be registered for this repository and have Docker Engine with the Compose plugin installed. The `PROXY_NETWORK` Docker network must already exist on the server and be shared with the TLS reverse proxy. The container restarts automatically after server reboots, serves HTTP on port 80 inside Docker, and publishes the selected host port on loopback only.
+The Docker Hub image (`<DOCKERHUB_USER>/jellyquiz`) must be public so the server can pull it without storing registry credentials there. The `prod` runner must be registered for this repository and have Docker Engine with the Compose plugin installed. The external Docker network named by `PROXY_NETWORK` (or `proxy` if unset) must already exist on the server and be shared with the TLS reverse proxy. The container restarts automatically after server reboots, serves HTTP on port 80 inside Docker, and publishes the selected host port on loopback only.
 
 Configure the TLS reverse proxy to route to the `jellyquiz` container on port 80 so the PWA is available over HTTPS. The build runs on GitHub-hosted infrastructure; the production server only pulls and runs the image. No SSH key or application credential is required by this workflow.

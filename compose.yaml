@@ -10,5 +10,5 @@ services:
 
 networks:
   proxy:
-    name: ${PROXY_NETWORK:?Set PROXY_NETWORK}
+    name: ${PROXY_NETWORK:-proxy}
     external: true
