@@ -68,6 +68,7 @@ jobs:
         env:
           JELLYQUIZ_IMAGE: ${{ secrets.DOCKERHUB_USER }}/jellyquiz:${{ github.sha }}
           JELLYQUIZ_PORT: ${{ vars.JELLYQUIZ_PORT }}
+          PROXY_NETWORK: ${{ vars.PROXY_NETWORK }}
         run: |
           set -eu
           docker compose pull

@@ -148,8 +148,24 @@ function App() {
     setConnecting(true)
     setDemoMode(false)
     try {
-      const base = serverUrl.trim().replace(/\/$/, '')
-      if (!base || !username || !password) throw new Error('Enter a server, username and password.')
+      if (!serverUrl.trim() || !username || !password) {
+        throw new Error('Enter a server, username and password.')
+      }
+
+      let jellyfinUrl: URL
+      try {
+        jellyfinUrl = new URL(serverUrl.trim())
+      } catch {
+        throw new Error('Enter a valid Jellyfin server address.')
+      }
+      const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(jellyfinUrl.hostname)
+      if (jellyfinUrl.protocol !== 'https:' && !(jellyfinUrl.protocol === 'http:' && isLoopback)) {
+        throw new Error('Jellyfin must use HTTPS. HTTP is allowed only for localhost.')
+      }
+      if (jellyfinUrl.username || jellyfinUrl.password || jellyfinUrl.search || jellyfinUrl.hash) {
+        throw new Error('Do not include credentials, query parameters, or a fragment in the server address.')
+      }
+      const base = jellyfinUrl.href.replace(/\/$/, '')
 
       const auth = await fetch(`${base}/Users/AuthenticateByName`, {
         method: 'POST',

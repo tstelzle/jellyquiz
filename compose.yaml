@@ -4,4 +4,11 @@ services:
     container_name: jellyquiz
     restart: unless-stopped
     ports:
-      - "${JELLYQUIZ_PORT:-9014}:80"
+      - "127.0.0.1:${JELLYQUIZ_PORT:-9014}:80"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    name: ${PROXY_NETWORK:?Set PROXY_NETWORK}
+    external: true
