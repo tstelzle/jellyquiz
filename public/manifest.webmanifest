@@ -1,0 +1,10 @@
+{
+  "name": "Jellyquiz",
+  "short_name": "Jellyquiz",
+  "description": "A shared-phone music party game powered by Jellyfin.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#7357f6",
+  "icons": []
+}
