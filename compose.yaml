@@ -1,0 +1,7 @@
+services:
+  jellyquiz:
+    image: ${JELLYQUIZ_IMAGE:?Set JELLYQUIZ_IMAGE}
+    container_name: jellyquiz
+    restart: unless-stopped
+    ports:
+      - "${JELLYQUIZ_PORT:-9014}:80"
