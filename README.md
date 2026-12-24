@@ -43,8 +43,31 @@ Configure the TLS reverse proxy to route to the `jellyquiz` container on port 80
 
 ## Issue to Copilot pull request
 
-`.github/workflows/copilot-issue-to-pr.yml` assigns new issues opened by the repository owner to Copilot coding agent. Copilot works from `main` and opens a pull request for review; it does not merge the pull request. Issues opened by other authors do not start an agent run.
+The issue workflow first assigns new issues opened by the repository owner to the custom `issue-refiner` Copilot agent in `.github/agents/issue-refiner.agent.md`. It comments on the issue with a refined summary, acceptance criteria, assumptions, and validation plan.
+
+- If details are missing, the refiner asks focused questions and pauses. Your reply to that issue starts the coding-agent handoff with the full comment history.
+- If the task is clear, the refiner marks it ready and the coding agent starts immediately.
+- The coding agent creates a pull request targeting `main`; it never merges. Issues opened by other authors are ignored.
+
+The handoff is handled by `.github/workflows/copilot-refinement-handoff.yml`. It removes the refiner assignment and starts the standard Copilot coding agent when the refiner marks the issue ready or after you respond to its clarification questions.
 
 Add a fine-grained personal access token as the repository Actions secret `COPILOT_AGENT_TOKEN`. Limit it to this repository, and grant the permissions required by GitHub's [Copilot issue assignment API](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api): metadata read, and Actions, Contents, Issues, and Pull requests read/write. Use an expiration and rotate the token when needed. GitHub's built-in `GITHUB_TOKEN` is not supported by this API.
 
-Copilot coding agent must be enabled and available for the repository owner. This repository is public, so GitHub's native Copilot Automations feature is not available; this workflow uses the supported issue-assignment API instead. The API is in public preview and may change.
+Copilot coding agent must be enabled and available for the repository owner. No repository visibility change is needed: native Copilot Automations are unavailable for public repositories, but this custom Actions/API flow works with a public repository. The issue-assignment API is in public preview and may change.
+
+## Issue project board
+
+The `project-board.yml` workflow adds every newly opened repository issue to a GitHub Projects board and updates its **Status** field through the agent lifecycle:
+
+1. **Backlog** — new issue, before the refiner starts.
+2. **Refining** — the refiner has been assigned.
+3. **Needs input** — the refiner has asked for clarification.
+4. **Implementing** — Copilot coding agent has started.
+5. **PR ready** — a pull request that closes the issue has been opened.
+6. **Done** — the issue is closed.
+
+Create a **user-owned GitHub Project** under your GitHub account, set its layout to **Board**, and group the view by the built-in **Status** field. Add or rename its Status options to the exact names above, keeping them in that order. The workflow adds future issues automatically; add any existing issues to the project manually.
+
+Set the project URL's number (for example, `/users/tstelzle/projects/3` means `3`) as the repository Actions variable `PROJECT_NUMBER`. Create a dedicated **classic personal access token** with the `project` scope and save it as the Actions secret `PROJECT_BOARD_TOKEN`. Projects v2 GraphQL mutations require this scope; it is separate from the fine-grained `COPILOT_AGENT_TOKEN` used by the Copilot workflow. Keep the token private and rotate it if exposed.
+
+The coding agent is instructed to include `Closes #<issue-number>` in its PR description. GitHub then closes the issue and moves it to **Done** when the PR is merged. Closing a PR without merging will not close the issue.

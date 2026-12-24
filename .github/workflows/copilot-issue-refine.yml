@@ -1,0 +1,50 @@
+name: Refine owner issues with Copilot
+
+on:
+  issues:
+    types:
+      - opened
+
+permissions: {}
+
+jobs:
+  refine:
+    name: Start issue refinement
+    if: github.event.issue.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Assign issue to the refiner
+        env:
+          GH_TOKEN: ${{ secrets.COPILOT_AGENT_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          payload="$(jq -n \
+            --arg repository "$REPOSITORY" \
+            --arg instructions "Refine this issue only. Read it and the relevant repository context, then post a clear refinement comment with a task summary, acceptance criteria, assumptions, and validation plan. If essential information is missing, ask focused questions and end the comment with <!-- jellyquiz-refiner: needs-info -->. If it is clear enough to implement, end the comment with <!-- jellyquiz-refiner: ready -->. Do not edit code, create a branch, or open a pull request." \
+            '{
+              assignees: ["copilot-swe-agent[bot]"],
+              agent_assignment: {
+                target_repo: $repository,
+                base_branch: "main",
+                custom_instructions: $instructions,
+                custom_agent: "issue-refiner",
+                model: ""
+              }
+            }')"
+
+          printf '%s' "$payload" | gh api \
+            --method POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "/repos/$REPOSITORY/issues/$ISSUE_NUMBER/assignees" \
+            --input -
+
+          gh api \
+            --method POST \
+            "/repos/$REPOSITORY/issues/$ISSUE_NUMBER/comments" \
+            -f body="Copilot issue refiner is starting. <!-- jellyquiz-refinement: started -->" \
+            >/dev/null
