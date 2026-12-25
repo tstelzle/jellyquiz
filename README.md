@@ -54,6 +54,8 @@ The refiner runs as an AI job in GitHub Actions, so its run appears under Action
 
 Install the GitHub CLI and Agentic Workflows extension locally with `gh extension install github/gh-aw`. Compile after editing the workflow using `gh aw compile copilot-issue-pipeline`; commit both the Markdown source and generated `.lock.yml`.
 
+To test Copilot inference without creating issues, push the connection-test workflow to the default branch and run `gh aw run copilot-connection-test`. It has no issue-creation safe output. The result is available in the Actions run logs. This tests `COPILOT_GITHUB_TOKEN` model access, not the separate `COPILOT_AGENT_TOKEN` assignment permission.
+
 Configure these repository Actions secrets:
 
 - `COPILOT_GITHUB_TOKEN`: fine-grained PAT owned by your GitHub user with **Account → Copilot Requests: Read**. This authenticates the Copilot model used by the refiner workflow.
