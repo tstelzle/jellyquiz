@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 engine: copilot
-model: claude-haiku-5.5
+model: router/economy
 safe-outputs:
   create-issue: false
 ---
