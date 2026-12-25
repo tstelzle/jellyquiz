@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Add issue and update its project status
+      - name: Update issue status on project board
         env:
           GH_TOKEN: ${{ secrets.PROJECT_BOARD_TOKEN }}
           REPOSITORY: ${{ github.repository }}
@@ -66,6 +66,8 @@ jobs:
             local issue_id
             local item_data
             local item_id
+            local cursor
+            local has_next_page
             local option_id
 
             issue_data="$(gh api graphql \
@@ -75,11 +77,33 @@ jobs:
               -F number="$issue_number")"
             issue_id="$(jq -er '.data.repository.issue.id' <<< "$issue_data")"
 
-            item_data="$(gh api graphql \
-              -f query='mutation($projectId:ID!,$contentId:ID!){addProjectV2ItemById(input:{projectId:$projectId,contentId:$contentId}){item{id}}}' \
-              -f projectId="$project_id" \
-              -f contentId="$issue_id")"
-            item_id="$(jq -er '.data.addProjectV2ItemById.item.id' <<< "$item_data")"
+            cursor=""
+            item_id=""
+            while true; do
+              if [[ -n "$cursor" ]]; then
+                item_data="$(gh api graphql \
+                  -f query='query($projectId:ID!,$cursor:String!){node(id:$projectId){... on ProjectV2{items(first:100,after:$cursor){nodes{id content{... on Issue{id}}}pageInfo{hasNextPage endCursor}}}}}' \
+                  -f projectId="$project_id" \
+                  -f cursor="$cursor")"
+              else
+                item_data="$(gh api graphql \
+                  -f query='query($projectId:ID!){node(id:$projectId){... on ProjectV2{items(first:100){nodes{id content{... on Issue{id}}}pageInfo{hasNextPage endCursor}}}}}' \
+                  -f projectId="$project_id")"
+              fi
+
+              item_id="$(jq -r --arg issue_id "$issue_id" '[.data.node.items.nodes[] | select(.content.id == $issue_id) | .id] | first // empty' <<< "$item_data")"
+              if [[ -n "$item_id" ]]; then
+                break
+              fi
+
+              has_next_page="$(jq -r '.data.node.items.pageInfo.hasNextPage' <<< "$item_data")"
+              if [[ "$has_next_page" != "true" ]]; then
+                echo "Issue #$issue_number is not on the project board; leaving its status unchanged."
+                return 0
+              fi
+              cursor="$(jq -er '.data.node.items.pageInfo.endCursor' <<< "$item_data")"
+            done
+
             option_id="$(jq -er --arg status "$status_name" '[.data.user.projectV2.fields.nodes[] | select(.name == "Status") | .options[] | select(.name == $status) | .id] | first' <<< "$project_data")"
 
             gh api graphql \

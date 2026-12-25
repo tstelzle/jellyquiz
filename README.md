@@ -63,7 +63,7 @@ The same PAT can be used for both secrets if it includes both the **Copilot Requ
 
 ## Issue project board
 
-The `project-board.yml` workflow adds every newly opened repository issue to a GitHub Projects board and updates its **Status** field through the agent lifecycle:
+The `project-board.yml` workflow updates the **Status** field for issues already on your GitHub Projects board. It does not add issues to the board; add each issue to the project manually:
 
 1. **Backlog** — new issue, before the refiner starts.
 2. **Refining** — the refiner workflow is processing the issue.
@@ -72,7 +72,7 @@ The `project-board.yml` workflow adds every newly opened repository issue to a G
 5. **PR ready** — a pull request that closes the issue has been opened.
 6. **Done** — the issue is closed.
 
-Create a **user-owned GitHub Project** under your GitHub account, set its layout to **Board**, and group the view by the built-in **Status** field. Add or rename its Status options to the exact names above, keeping them in that order. The workflow adds future issues automatically; add any existing issues to the project manually.
+Create a **user-owned GitHub Project** under your GitHub account, set its layout to **Board**, and group the view by the built-in **Status** field. Add or rename its Status options to the exact names above, keeping them in that order. Add issues to the project manually; the workflow will update the status only for issues that are already on the board.
 
 Set the project URL's number (for example, `/users/tstelzle/projects/3` means `3`) as the repository Actions variable `PROJECT_NUMBER`. Create a dedicated **classic personal access token** with the `project` scope and save it as the Actions secret `PROJECT_BOARD_TOKEN`. Projects v2 GraphQL mutations require this scope; it is separate from the fine-grained `COPILOT_AGENT_TOKEN` used by the Copilot workflow. Keep the token private and rotate it if exposed.
 
