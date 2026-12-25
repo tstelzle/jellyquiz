@@ -16,7 +16,7 @@ permissions:
   issues: read
   pull-requests: read
 engine: copilot
-model: router/economy
+model: router
 tools:
   github:
     toolsets: [default]
