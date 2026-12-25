@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 engine: copilot
-model: router/economy
+model: router
 safe-outputs:
   create-issue: false
 ---
