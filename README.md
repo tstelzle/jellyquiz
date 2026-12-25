@@ -43,26 +43,32 @@ Configure the TLS reverse proxy to route to the `jellyquiz` container on port 80
 
 ## Issue to Copilot pull request
 
-The issue workflow first assigns new issues opened by the repository owner to the custom `issue-refiner` Copilot agent in `.github/agents/issue-refiner.agent.md`. It comments on the issue with a refined summary, acceptance criteria, assumptions, and validation plan.
+Issue triage is implemented as a [GitHub Agentic Workflow](https://docs.github.com/en/copilot/how-tos/github-agentic-workflows/creating-github-agentic-workflows). The source is `.github/workflows/copilot-issue-pipeline.md`; its compiled Actions workflow is `.github/workflows/copilot-issue-pipeline.lock.yml`.
 
-- If details are missing, the refiner asks focused questions and pauses. Your reply to that issue starts the coding-agent handoff with the full comment history.
-- If the task is clear, the refiner marks it ready and the coding agent starts immediately.
-- The coding agent creates a pull request targeting `main`; it never merges. Issues opened by other authors are ignored.
+- An owner-created issue starts the refiner workflow. Issues opened by other authors are ignored.
+- The refiner posts a **Refining** status comment, then a task summary, acceptance criteria, assumptions, and validation plan.
+- If details are missing, it asks focused questions and waits. Reply to the issue; if another refinement pass is needed, include `/refine`.
+- When ready, the workflow uses its `assign-to-agent` safe output to start a Copilot cloud-agent session on the issue. The coding agent reads the full discussion, runs `npm run lint` and `npm run build`, and opens a PR targeting `main`; it never merges.
 
-The handoff is handled by `.github/workflows/copilot-refinement-handoff.yml`. It removes the refiner assignment and starts the standard Copilot coding agent when the refiner marks the issue ready or after you respond to its clarification questions.
+The refiner runs as an AI job in GitHub Actions, so its run appears under Actions (and can be inspected with `gh aw logs` or `gh aw sessions`). The implementation worker is a separate Copilot cloud-agent session and appears in **Agents → Sessions**.
 
-Add a fine-grained personal access token as the repository Actions secret `COPILOT_AGENT_TOKEN`. Limit it to this repository, and grant the permissions required by GitHub's [Copilot issue assignment API](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-via-the-api): metadata read, and Actions, Contents, Issues, and Pull requests read/write. Use an expiration and rotate the token when needed. GitHub's built-in `GITHUB_TOKEN` is not supported by this API.
+Install the GitHub CLI and Agentic Workflows extension locally with `gh extension install github/gh-aw`. Compile after editing the workflow using `gh aw compile copilot-issue-pipeline`; commit both the Markdown source and generated `.lock.yml`.
 
-Copilot coding agent must be enabled and available for the repository owner. No repository visibility change is needed: native Copilot Automations are unavailable for public repositories, but this custom Actions/API flow works with a public repository. The issue-assignment API is in public preview and may change.
+Configure these repository Actions secrets:
+
+- `COPILOT_GITHUB_TOKEN`: fine-grained PAT owned by your GitHub user with **Account → Copilot Requests: Read**. This authenticates the Copilot model used by the refiner workflow.
+- `COPILOT_AGENT_TOKEN`: user-owned fine-grained PAT scoped to this repository, with metadata read and Actions, Contents, Issues, and Pull requests read/write. It authorizes the `assign-to-agent` safe output. The GitHub Actions `GITHUB_TOKEN` cannot assign issues to Copilot.
+
+The same PAT can be used for both secrets if it includes both the **Copilot Requests** account permission and the required repository permissions. If assignment still returns 403, verify Copilot cloud agent is enabled for this repository/account and check the `gh aw` run diagnostics; the safe output uses GitHub's Copilot issue-assignment API.
 
 ## Issue project board
 
 The `project-board.yml` workflow adds every newly opened repository issue to a GitHub Projects board and updates its **Status** field through the agent lifecycle:
 
 1. **Backlog** — new issue, before the refiner starts.
-2. **Refining** — the refiner has been assigned.
+2. **Refining** — the refiner workflow is processing the issue.
 3. **Needs input** — the refiner has asked for clarification.
-4. **Implementing** — Copilot coding agent has started.
+4. **Implementing** — the issue has been assigned to the Copilot coding agent.
 5. **PR ready** — a pull request that closes the issue has been opened.
 6. **Done** — the issue is closed.
 

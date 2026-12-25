@@ -6,6 +6,7 @@ on:
       - opened
       - reopened
       - closed
+      - assigned
   issue_comment:
     types:
       - created
@@ -34,10 +35,10 @@ jobs:
           PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
           EVENT_NAME: ${{ github.event_name }}
           ACTION: ${{ github.event.action }}
+          ASSIGNEE_LOGIN: ${{ github.event.assignee.login }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_IS_PULL_REQUEST: ${{ github.event.issue.pull_request != null }}
           COMMENT_BODY: ${{ github.event.comment.body }}
-          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_DRAFT: ${{ github.event.pull_request.draft }}
           PR_MERGED: ${{ github.event.pull_request.merged }}
@@ -100,6 +101,10 @@ jobs:
             issues)
               if [[ "$ACTION" == "closed" ]]; then
                 set_issue_status "$ISSUE_NUMBER" "Done"
+              elif [[ "$ACTION" == "assigned" && "$ASSIGNEE_LOGIN" == "copilot-swe-agent[bot]" ]]; then
+                set_issue_status "$ISSUE_NUMBER" "Implementing"
+              elif [[ "$ACTION" == "assigned" ]]; then
+                exit 0
               else
                 set_issue_status "$ISSUE_NUMBER" "Backlog"
               fi
@@ -108,13 +113,10 @@ jobs:
               if [[ "$ISSUE_IS_PULL_REQUEST" == "true" ]]; then
                 exit 0
               fi
-              if [[ "$COMMENT_AUTHOR" == "copilot-swe-agent[bot]" ]] &&
-                [[ "$COMMENT_BODY" == *"<!-- jellyquiz-refiner: needs-info -->"* ]]; then
+              if [[ "$COMMENT_BODY" == *"Pipeline status: Needs input"* ]]; then
                 set_issue_status "$ISSUE_NUMBER" "Needs input"
-              elif [[ "$COMMENT_BODY" == *"<!-- jellyquiz-refinement: started -->"* ]]; then
+              elif [[ "$COMMENT_BODY" == *"Pipeline status: Refining"* ]]; then
                 set_issue_status "$ISSUE_NUMBER" "Refining"
-              elif [[ "$COMMENT_BODY" == *"<!-- jellyquiz-handoff: started -->"* ]]; then
-                set_issue_status "$ISSUE_NUMBER" "Implementing"
               fi
               ;;
             pull_request)
